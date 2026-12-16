@@ -1,7 +1,13 @@
+
 resource "aws_instance" "workstation" {
   ami           = local.ami_id
   instance_type = "t3.micro"
+
+  # Explicitly select the existing subnet
+  subnet_id = "subnet-0241e18bac093f6cc"
+
   vpc_security_group_ids = [aws_security_group.workstation.id]
+
   user_data = templatefile("workstation.sh", {
     aws_access_key = var.aws_access_key
     aws_secret_key = var.aws_secret_key
@@ -10,18 +16,18 @@ resource "aws_instance" "workstation" {
   root_block_device {
     volume_size = 50
     volume_type = "gp3"
-    # EBS volume tags
+
     tags = merge(
       {
-          Name = "${var.project}-${var.environment}-workstation"
+        Name = "${var.project}-${var.environment}-workstation"
       },
-    local.common_tags
+      local.common_tags
     )
   }
 
   tags = merge(
     {
-        Name = "${var.project}-${var.environment}-workstation"
+      Name = "${var.project}-${var.environment}-workstation"
     },
     local.common_tags
   )
@@ -35,9 +41,11 @@ resource "terraform_data" "cluster_destroy" {
 
   provisioner "remote-exec" {
     when = destroy
+
     inline = [
       "eksctl delete cluster -f /home/ec2-user/eksctl/eks.yaml --wait"
     ]
+
     connection {
       type     = "ssh"
       host     = self.input.host
@@ -48,10 +56,10 @@ resource "terraform_data" "cluster_destroy" {
 }
 
 resource "aws_security_group" "workstation" {
-  name        = "allow-all-workstation" # this is for AWS account
+  name        = "allow-all-workstation"
   description = "Allow TLS inbound traffic and all outbound traffic"
 
-  egress {
+  ingress {
     from_port        = 0
     to_port          = 0
     protocol         = "-1"
@@ -59,7 +67,7 @@ resource "aws_security_group" "workstation" {
     ipv6_cidr_blocks = ["::/0"]
   }
 
-  ingress {
+  egress {
     from_port        = 0
     to_port          = 0
     protocol         = "-1"
