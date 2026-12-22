@@ -1,134 +1,4 @@
-# Terraform AWS DevOps Workstation
-
-This project provisions an AWS EC2 DevOps workstation using Terraform.
-
-The workstation automatically installs the required DevOps tools and creates
-an EKS cluster using eksctl.
-
-## Infrastructure
-
-- AWS Region: us-east-1
-- AMI: Redhat-9-DevOps-Practice
-- AMI Owner: 973714476881
-- Instance Type: t3.micro
-- Root Volume: 50 GB gp3
-- EKS Cluster: roboshop
-
-## Installed Tools
-
-- Git
-- Docker
-- AWS CLI v2
-- eksctl
-- kubectl
-- kubens
-- k9s
-- Helm
-
-## Terraform Files
-
-| File | Purpose |
-|---|---|
-| provider.tf | AWS provider configuration |
-| variables.tf | Input variables |
-| data.tf | AMI and subnet data |
-| locals.tf | Common values and tags |
-| main.tf | AWS resources and lifecycle provisioners |
-| outputs.tf | Deployment outputs |
-| workstation.sh | EC2 bootstrap script |
-| terraform.tfvars | Actual configuration values |
-| .gitignore | Files excluded from Git |
-
-## Prerequisites
-
-- Terraform 1.5 or later
-- AWS account
-- AWS credentials with permissions to create EC2, networking,
-  IAM roles, EKS and CloudFormation resources
-- Existing subnet
-- Public IP address for SSH access
-
-## Configuration
-
-Copy the example variables file:
-
-    cp terraform.tfvars.example terraform.tfvars
-
-Update:
-
-- aws_access_key
-- aws_secret_key
-- ssh_password
-- ssh_allowed_cidr
-
-Never commit terraform.tfvars.
-
-## Initialize
-
-    terraform init
-
-## Validate
-
-    terraform fmt -recursive
-    terraform validate
-
-## Review
-
-    terraform plan
-
-## Create Infrastructure
-
-    terraform apply -auto-approve
-
-Terraform waits for the workstation bootstrap and EKS cluster creation.
-
-## Connect to Workstation
-
-Use the public IP displayed by Terraform:
-
-    ssh ec2-user@PUBLIC_IP
-
-Use the SSH password configured in terraform.tfvars.
-
-## Verify Tools
-
-    docker --version
-    aws --version
-    eksctl version
-    kubectl version --client
-    kubens --help
-    k9s version
-    helm version
-
-## Verify EKS
-
-    kubectl get nodes
-    kubectl get namespaces
-    kubectl get pods -A
-
-## Destroy Infrastructure
-
-    terraform destroy -auto-approve
-
-The Terraform destroy provisioner:
-
-1. Connects to the workstation.
-2. Checks whether the EKS cluster exists.
-3. Deletes the EKS cluster if it exists.
-4. Waits for eksctl cluster deletion.
-5. Allows Terraform to terminate the EC2 workstation.
-6. Deletes the Security Group.
-
-## Important
-
-The EC2 workstation must remain reachable during Terraform destroy.
-
-Do not manually terminate the workstation before running terraform destroy.
-
-AWS credentials and SSH passwords are sensitive. Protect Terraform state
-and never commit secret-containing files to Git.
-
-<!-- # terraform-aws-workstation
+# terraform-aws-workstation
 
 Terraform project to provision an AWS EC2 workstation pre-configured with DevOps tooling (Docker, eksctl, kubectl, kubens, k9s, AWS CLI) and automatically creates an EKS cluster on startup.
 
@@ -145,7 +15,7 @@ Terraform project to provision an AWS EC2 workstation pre-configured with DevOps
   - kubens
   - k9s
   - AWS CLI (configured for `ec2-user`)
-- Clones the `daws-88s/eksctl` repo and creates an EKS cluster using `eks.yaml`
+- Clones the `ManikanthaMkn/eksctl` repo and creates an EKS cluster using `eks.yaml`
 - Authenticates kubectl against the cluster automatically (`aws eks update-kubeconfig`)
 - On `terraform destroy`, automatically deletes the EKS cluster via a remote-exec provisioner
 
@@ -178,7 +48,7 @@ Terraform project to provision an AWS EC2 workstation pre-configured with DevOps
 ### 1. Clone the repo
 
 ```powershell
-git clone https://github.com/daws-88s/terraform-aws-workstation.git
+git clone https://github.com/ManikanthaMkn/terraform-aws-workstation.git
 cd terraform-aws-workstation
 ```
 
@@ -260,4 +130,4 @@ Uses the latest `Redhat-9-DevOps-Practice` AMI owned by account `973714476881`, 
 
 | Provider | Version | Region |
 |---|---|---|
-| `hashicorp/aws` | `6.33.0` | `us-east-1` | -->
+| `hashicorp/aws` | `6.33.0` | `us-east-1` |

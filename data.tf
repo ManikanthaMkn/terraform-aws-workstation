@@ -1,6 +1,6 @@
 data "aws_ami" "joindevops" {
-  most_recent = true
-  owners      = ["973714476881"]
+  most_recent      = true
+  owners           = ["973714476881"]
 
   filter {
     name   = "name"
@@ -17,27 +17,3 @@ data "aws_ami" "joindevops" {
     values = ["hvm"]
   }
 }
-
-data "aws_subnet" "workstation" {
-  id = var.subnet_id
-}
-
-# data "aws_ami" "joindevops" {
-#   most_recent = true
-#   owners      = ["973714476881"]
-
-#   filter {
-#     name   = "name"
-#     values = ["Redhat-9-DevOps-Practice"]
-#   }
-
-#   filter {
-#     name   = "root-device-type"
-#     values = ["ebs"]
-#   }
-
-#   filter {
-#     name   = "virtualization-type"
-#     values = ["hvm"]
-#   }
-# }
