@@ -178,6 +178,7 @@ chmod 0755 /usr/local/bin/kubens
 HOME=/root /usr/local/bin/kubens --help >/dev/null
 
 echo "kubens installation successful"
+
 # 14. Verify cluster and nodes.
 echo "========== Verifying EKS cluster =========="
 CLUSTER_STATUS="$(run_as_ec2 /usr/local/bin/aws eks describe-cluster \
