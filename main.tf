@@ -31,8 +31,8 @@ resource "aws_instance" "workstation" {
   associate_public_ip_address = true
 
   user_data = templatefile("${path.module}/workstation.sh", {
-    aws_access_key  = var.aws_access_key
-    aws_secret_key  = var.aws_secret_key
+    aws_access_key   = var.aws_access_key
+    aws_secret_key   = var.aws_secret_key
     ssh_password_b64 = base64encode(var.ssh_password)
   })
 
