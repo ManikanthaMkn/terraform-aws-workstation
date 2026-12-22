@@ -54,9 +54,11 @@ resource "aws_instance" "workstation" {
 
 # This resource must be destroyed before the EC2 instance because its input
 # references the workstation public IP. It deletes the EKS cluster first.
+
 resource "terraform_data" "cluster_destroy" {
   input = {
-    host = aws_instance.workstation.public_ip
+    host     = aws_instance.workstation.public_ip
+    password = var.ssh_password
   }
 
   provisioner "remote-exec" {
@@ -71,14 +73,14 @@ resource "terraform_data" "cluster_destroy" {
       "export AWS_EC2_METADATA_DISABLED=true",
       "test -s /home/ec2-user/.aws/credentials",
       "/usr/local/bin/aws sts get-caller-identity",
-      "if /usr/local/bin/aws eks describe-cluster --region us-east-1 --name roboshop >/dev/null 2>&1; then /usr/local/bin/eksctl delete cluster --region us-east-1 --name roboshop --wait; else echo 'EKS cluster roboshop does not exist; skipping cluster deletion.'; fi"
+      "if /usr/local/bin/aws eks describe-cluster --region us-east-1 --name roboshop >/dev/null 2>&1; then /usr/local/bin/eksctl delete cluster --region us-east-1 --name roboshop --wait; else echo 'EKS cluster does not exist; skipping deletion.'; fi"
     ]
 
     connection {
       type     = "ssh"
       host     = self.input.host
       user     = "ec2-user"
-      password = var.ssh_password
+      password = self.input.password
       timeout  = "5m"
     }
   }
