@@ -1,6 +1,6 @@
 resource "aws_instance" "workstation" {
-  ami           = local.ami_id
-  instance_type = "t3.micro"
+  ami                    = local.ami_id
+  instance_type          = "t3.micro"
   vpc_security_group_ids = [aws_security_group.workstation.id]
   user_data = templatefile("workstation.sh", {
     aws_access_key = var.aws_access_key
@@ -13,15 +13,15 @@ resource "aws_instance" "workstation" {
     # EBS volume tags
     tags = merge(
       {
-          Name = "${var.project}-${var.environment}-workstation"
+        Name = "${var.project}-${var.environment}-workstation"
       },
-    local.common_tags
+      local.common_tags
     )
   }
 
   tags = merge(
     {
-        Name = "${var.project}-${var.environment}-workstation"
+      Name = "${var.project}-${var.environment}-workstation"
     },
     local.common_tags
   )
