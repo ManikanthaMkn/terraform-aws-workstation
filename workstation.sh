@@ -167,12 +167,14 @@ echo "========== Installing kubens =========="
 export HOME=/root
 
 curl -fsSL \
-  https://raw.githubusercontent.com/ahmetb/kubectx/master/kubens \
-  -o /usr/local/bin/kubens
+    https://raw.githubusercontent.com/ahmetb/kubectx/master/kubens \
+    -o /usr/local/bin/kubens
 
-chmod +x /usr/local/bin/kubens
+chmod 0755 /usr/local/bin/kubens
 
-/usr/local/bin/kubens --help
+/usr/local/bin/kubens --help >/dev/null
+
+echo "kubens installation successful"
 
 # ==================================================
 # 10. INSTALL K9S
