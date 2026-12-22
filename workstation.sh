@@ -2,6 +2,10 @@
 
 set -Eeuo pipefail
 
+# Set environment variables for cloud-init
+export HOME=/root
+export PATH="/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin"
+
 # ==================================================
 # WORKSTATION INITIALIZATION
 # ==================================================
@@ -160,13 +164,15 @@ rm -f /tmp/kubectl
 
 echo "========== Installing kubens =========="
 
-curl -fL \
-    https://raw.githubusercontent.com/ahmetb/kubectx/master/kubens \
-    -o /usr/local/bin/kubens
+export HOME=/root
+
+curl -fsSL \
+  https://raw.githubusercontent.com/ahmetb/kubectx/master/kubens \
+  -o /usr/local/bin/kubens
 
 chmod +x /usr/local/bin/kubens
 
-/usr/local/bin/kubens --help >/dev/null
+/usr/local/bin/kubens --help
 
 # ==================================================
 # 10. INSTALL K9S
