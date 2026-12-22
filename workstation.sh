@@ -100,13 +100,6 @@ install -m 0755 /tmp/eksctl /usr/local/bin/eksctl
 rm -f /tmp/eksctl /tmp/eksctl.tar.gz
 /usr/local/bin/eksctl version
 
-# 7. Install kubens.
-echo "========== Installing kubens =========="
-curl -fsSL https://raw.githubusercontent.com/ahmetb/kubectx/master/kubens \
-  -o /usr/local/bin/kubens
-chmod 0755 /usr/local/bin/kubens
-HOME=/root /usr/local/bin/kubens --help >/dev/null
-echo "kubens installation successful"
 
 # 8. Install k9s.
 echo "========== Installing k9s =========="
@@ -173,6 +166,18 @@ install -m 0755 /tmp/kubectl /usr/local/bin/kubectl
 rm -f /tmp/kubectl
 /usr/local/bin/kubectl version --client
 
+# Install kubens after kubectl
+echo "========== Installing kubens =========="
+
+curl -fsSL \
+  https://raw.githubusercontent.com/ahmetb/kubectx/master/kubens \
+  -o /usr/local/bin/kubens
+
+chmod 0755 /usr/local/bin/kubens
+
+HOME=/root /usr/local/bin/kubens --help >/dev/null
+
+echo "kubens installation successful"
 # 14. Verify cluster and nodes.
 echo "========== Verifying EKS cluster =========="
 CLUSTER_STATUS="$(run_as_ec2 /usr/local/bin/aws eks describe-cluster \
