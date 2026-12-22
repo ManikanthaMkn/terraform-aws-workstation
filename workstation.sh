@@ -21,7 +21,7 @@ curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" \
   -o /tmp/awscliv2.zip
 
 unzip -q /tmp/awscliv2.zip -d /tmp
-/tmp/aws/install
+/tmp/aws/install --update
 
 /usr/local/bin/aws --version
 
@@ -29,9 +29,9 @@ unzip -q /tmp/awscliv2.zip -d /tmp
 ARCH=amd64
 PLATFORM=$(uname -s)_$ARCH
 
-curl -fsSLO "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_${PLATFORM}.tar.gz"
-tar -xzf "eksctl_${PLATFORM}.tar.gz" -C /tmp
-rm -f "eksctl_${PLATFORM}.tar.gz"
+curl -fsSLO "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_$${PLATFORM}.tar.gz"
+tar -xzf "eksctl_$${PLATFORM}.tar.gz" -C /tmp
+rm -f "eksctl_$${PLATFORM}.tar.gz"
 
 install -m 0755 /tmp/eksctl /usr/local/bin/eksctl
 rm -f /tmp/eksctl
