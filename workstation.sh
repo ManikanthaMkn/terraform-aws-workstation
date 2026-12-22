@@ -125,7 +125,7 @@ PLATFORM=$(uname -s)_$ARCH
 cd /tmp
 
 curl -fL \
-    "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_${PLATFORM}.tar.gz" \
+    "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_$${PLATFORM}.tar.gz" \
     -o eksctl.tar.gz
 
 tar -xzf eksctl.tar.gz -C /tmp
@@ -261,9 +261,9 @@ CLUSTER_STATUS=$(
         --output text
 )
 
-echo "EKS cluster status: ${CLUSTER_STATUS}"
+echo "EKS cluster status: $${CLUSTER_STATUS}"
 
-if [ "${CLUSTER_STATUS}" != "ACTIVE" ]; then
+if [ "$${CLUSTER_STATUS}" != "ACTIVE" ]; then
     echo "ERROR: EKS cluster is not ACTIVE"
     exit 1
 fi
