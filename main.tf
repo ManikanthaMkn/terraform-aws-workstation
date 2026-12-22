@@ -104,10 +104,10 @@ resource "aws_instance" "workstation" {
 
 resource "terraform_data" "cluster_lifecycle" {
   input = {
-    host             = aws_instance.workstation.public_ip
-    password         = var.ssh_password
-    cluster_name     = var.eks_cluster_name
-    region           = var.aws_region
+    host         = aws_instance.workstation.public_ip
+    password     = var.ssh_password
+    cluster_name = var.eks_cluster_name
+    region       = var.aws_region
   }
 
   # Wait for the complete workstation bootstrap.

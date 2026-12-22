@@ -29,8 +29,8 @@ EKS_REPO_URL="${eks_repo_url}"
 
 EC2_USER="ec2-user"
 EC2_HOME="/home/ec2-user"
-EKS_REPO_DIR="${EC2_HOME}/eksctl"
-EKS_CONFIG="${EKS_REPO_DIR}/eks.yaml"
+EKS_REPO_DIR="$${EC2_HOME}/eksctl"
+EKS_CONFIG="$${EKS_REPO_DIR}/eks.yaml"
 
 export AWS_DEFAULT_REGION="$AWS_REGION"
 
