@@ -258,7 +258,7 @@ PLATFORM="$(uname -s)_$ARCH"
 cd /tmp
 
 curl -fsSL \
-    "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_${PLATFORM}.tar.gz" \
+    "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_$${PLATFORM}.tar.gz" \
     -o eksctl.tar.gz
 
 tar -xzf eksctl.tar.gz -C /tmp
@@ -406,10 +406,10 @@ fi
 
 echo "Installing kubectl version $KUBERNETES_VERSION..."
 
-KUBECTL_VERSION="v${KUBERNETES_VERSION}.0"
+KUBECTL_VERSION="v$${KUBERNETES_VERSION}.0"
 
 curl -fsSL \
-    "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
+    "https://dl.k8s.io/release/$${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
     -o /tmp/kubectl
 
 install -m 0755 /tmp/kubectl /usr/local/bin/kubectl
