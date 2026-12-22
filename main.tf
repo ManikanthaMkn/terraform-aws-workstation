@@ -36,7 +36,11 @@ resource "terraform_data" "cluster_destroy" {
   provisioner "remote-exec" {
     when = destroy
     inline = [
-      "if [ -f /home/ec2-user/eksctl/eks.yaml ]; then sudo /usr/local/bin/eksctl delete cluster -f /home/ec2-user/eksctl/eks.yaml --wait; else echo 'EKS configuration not found. Skipping cluster deletion.'; fi"
+      "export HOME=/home/ec2-user",
+      "export AWS_SHARED_CREDENTIALS_FILE=/home/ec2-user/.aws/credentials",
+      "export AWS_CONFIG_FILE=/home/ec2-user/.aws/config",
+      "export PATH=/usr/local/bin:/usr/bin:/bin",
+      "/usr/local/bin/eksctl delete cluster -f /home/ec2-user/eksctl/eks.yaml --wait"
     ]
     connection {
       type     = "ssh"
