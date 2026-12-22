@@ -36,7 +36,7 @@ resource "terraform_data" "cluster_destroy" {
   provisioner "remote-exec" {
     when = destroy
     inline = [
-      "eksctl delete cluster -f /home/ec2-user/eksctl/eks.yaml --wait"
+      "if [ -f /home/ec2-user/eksctl/eks.yaml ]; then sudo /usr/local/bin/eksctl delete cluster -f /home/ec2-user/eksctl/eks.yaml --wait; else echo 'EKS configuration not found. Skipping cluster deletion.'; fi"
     ]
     connection {
       type     = "ssh"
