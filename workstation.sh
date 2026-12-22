@@ -4,6 +4,21 @@ set -Eeuo pipefail
 export HOME=/root
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
+# Configure the same ec2-user password Terraform will use during destroy.
+# The password is base64-encoded in template inputs to avoid shell-quoting issues.
+echo "========== Configuring SSH password authentication =========="
+printf '%s' '${ssh_password_b64}' | base64 -d | { IFS= read -r SSH_PASSWORD; printf 'ec2-user:%s\n' "$SSH_PASSWORD"; } | chpasswd
+unset SSH_PASSWORD
+install -d -m 0755 /etc/ssh/sshd_config.d
+printf '%s\n' 'PasswordAuthentication yes' > /etc/ssh/sshd_config.d/00-terraform-password-auth.conf
+sshd -t
+systemctl restart sshd
+if [ "$(sshd -T | awk 'tolower($1)=="passwordauthentication" {print tolower($2); exit}')" != "yes" ]; then
+  echo "ERROR: SSH password authentication is not enabled."
+  exit 1
+fi
+echo "SSH password authentication configured successfully"
+
 exec > >(tee -a /var/log/workstation-bootstrap.log) 2>&1
 
 trap 'rc=$?; echo "ERROR: workstation bootstrap failed at line $${LINENO} (exit $${rc})"; exit "$${rc}"' ERR
@@ -100,7 +115,6 @@ install -m 0755 /tmp/eksctl /usr/local/bin/eksctl
 rm -f /tmp/eksctl /tmp/eksctl.tar.gz
 /usr/local/bin/eksctl version
 
-
 # 8. Install k9s.
 echo "========== Installing k9s =========="
 cd /tmp
@@ -166,17 +180,12 @@ install -m 0755 /tmp/kubectl /usr/local/bin/kubectl
 rm -f /tmp/kubectl
 /usr/local/bin/kubectl version --client
 
-# Install kubens after kubectl
+# Install kubens after kubectl because kubens checks for kubectl at startup.
 echo "========== Installing kubens =========="
-
-curl -fsSL \
-  https://raw.githubusercontent.com/ahmetb/kubectx/master/kubens \
+curl -fsSL https://raw.githubusercontent.com/ahmetb/kubectx/master/kubens \
   -o /usr/local/bin/kubens
-
 chmod 0755 /usr/local/bin/kubens
-
 HOME=/root /usr/local/bin/kubens --help >/dev/null
-
 echo "kubens installation successful"
 
 # 14. Verify cluster and nodes.
