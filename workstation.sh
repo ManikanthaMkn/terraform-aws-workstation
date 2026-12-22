@@ -80,6 +80,9 @@ rm -rf /tmp/aws /tmp/awscliv2.zip
 
 /usr/local/bin/aws --version
 
+# Make AWS CLI accessible to all users
+ln -sf /usr/local/bin/aws /usr/bin/aws
+
 # ==================================================
 # 5. CONFIGURE AWS CREDENTIALS FOR EC2-USER
 # ==================================================
