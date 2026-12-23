@@ -192,6 +192,8 @@ exit
 Run:
 
 ``` bash
+cd /d/devsecops-practice/repos/terraform-aws-workstation
+
 terraform destroy
 ```
 
@@ -261,8 +263,6 @@ exit
 **Step 3 — LOCAL COMPUTER (VS Code terminal or Git Bash):** In the local `terraform-aws-workstation` project directory, run:
 
 ``` bash
-cd /d/devsecops-practice/repos/terraform-aws-workstation
-
 terraform destroy
 ```
 
