@@ -4,3 +4,6 @@ terraform.tfstate
 terraform.tfstate.backup
 terraform.tfvars
 *.tfvars
+# Downloaded tools - do not commit binaries
+/tools/eksctl.exe
+/tools/eksctl.zip

@@ -54,6 +54,7 @@ resource "aws_instance" "workstation" {
   })
 }
 
+
 # Destroy-time EKS cleanup.
 # This resource must be destroyed before the workstation.
 
@@ -76,42 +77,13 @@ resource "terraform_data" "cluster_destroy" {
       "export AWS_CONFIG_FILE=/home/ec2-user/.aws/config",
       "export AWS_EC2_METADATA_DISABLED=true",
 
-      <<-EOT
-        if [ ! -s /home/ec2-user/.aws/credentials ]; then
-          echo "AWS credentials are absent."
-          echo "Bootstrap failed before AWS credentials were configured."
-          echo "No EKS creation was reached by this bootstrap."
-          echo "Skipping EKS cleanup for this incomplete workstation."
-          exit 0
-        fi
+      "if [ ! -s /home/ec2-user/.aws/credentials ]; then echo 'AWS credentials absent; skipping EKS cleanup.'; exit 0; fi",
 
-        if [ ! -x /usr/local/bin/aws ]; then
-          echo "ERROR: AWS CLI is missing; cannot verify EKS cluster."
-          exit 1
-        fi
+      "if [ ! -x /usr/local/bin/aws ]; then echo 'ERROR: AWS CLI is missing.'; exit 1; fi",
 
-        /usr/local/bin/aws sts get-caller-identity
+      "/usr/local/bin/aws sts get-caller-identity",
 
-        if /usr/local/bin/aws eks describe-cluster --region us-east-1 --name roboshop >/tmp/roboshop-eks-describe.json 2>/tmp/roboshop-eks-describe.err; then
-
-          if [ ! -x /usr/local/bin/eksctl ]; then
-            echo "ERROR: eksctl is missing; cannot safely delete EKS."
-            exit 1
-          fi
-
-          /usr/local/bin/eksctl delete cluster --region us-east-1 --name roboshop --wait
-
-        else
-
-          if grep -Eq 'ResourceNotFoundException|No cluster found' /tmp/roboshop-eks-describe.err; then
-            echo "EKS cluster roboshop does not exist. Skipping deletion."
-          else
-            cat /tmp/roboshop-eks-describe.err
-            exit 1
-          fi
-
-        fi
-      EOT
+      "if /usr/local/bin/aws eks describe-cluster --region us-east-1 --name roboshop >/tmp/roboshop-eks-describe.json 2>/tmp/roboshop-eks-describe.err; then echo 'EKS cluster exists; checking eksctl.'; if [ ! -x /usr/local/bin/eksctl ]; then echo 'ERROR: eksctl is missing.'; exit 1; fi; /usr/local/bin/eksctl delete cluster --region us-east-1 --name roboshop --wait; else if grep -Eq 'ResourceNotFoundException|No cluster found' /tmp/roboshop-eks-describe.err; then echo 'EKS cluster roboshop does not exist. Skipping deletion.'; else cat /tmp/roboshop-eks-describe.err; exit 1; fi; fi"
     ]
 
     connection {
