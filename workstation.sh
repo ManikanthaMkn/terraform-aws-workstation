@@ -54,27 +54,44 @@ fi
 echo "Workstation ec2-user password and SSH password authentication configured."
 
 # 2. Extend /var by 30 GiB when the expected LVM layout is available.
+
 echo "========== Growing /var filesystem =========="
-dnf install -y cloud-utils-growpart lvm2 xfsprogs
-if [[ -b /dev/nvme0n1 && -b /dev/RootVG/varVol ]]; then
-  growpart /dev/nvme0n1 4 || true
-  PV_DEVICE="$(pvs --noheadings -o pv_name RootVG | xargs)"
-  if [[ -n "$${PV_DEVICE}" && -b "$${PV_DEVICE}" ]]; then
-    pvresize "$${PV_DEVICE}"
-  fi
-  if ! xfs_info /var >/dev/null 2>&1; then
-    echo "ERROR: /var is not XFS; cannot grow it with xfs_growfs."
+
+DISK="/dev/nvme0n1"
+PARTITION="/dev/nvme0n1p4"
+VAR_LV="/dev/mapper/RootVG-varVol"
+TARGET_VAR_GB=32
+
+if [[ ! -b "$DISK" || ! -b "$PARTITION" || ! -b "$VAR_LV" ]]; then
+    echo "ERROR: Required disk, partition, or /var logical volume not found."
+    lsblk -f
     exit 1
-  fi
-  FREE_EXTENTS="$(vgs --noheadings -o vg_free_count RootVG | tr -d ' ')"
-  if [[ "$${FREE_EXTENTS}" =~ ^[0-9]+$ ]] && (( FREE_EXTENTS > 0 )); then
-    lvextend -r -L +30G /dev/RootVG/varVol
-  else
-    echo "No free extents in RootVG; skipping the additional 30 GiB extension."
-  fi
-else
-  echo "Expected NVMe disk or /dev/RootVG/varVol was not found; skipping filesystem growth."
 fi
+
+# Expand partition 4 to use available disk space.
+growpart "$DISK" 4
+
+# Refresh LVM's physical volume size.
+pvresize "$PARTITION"
+
+# Check current /var filesystem size in GiB.
+CURRENT_VAR_GB=$(df -BG --output=size /var | tail -1 | tr -dc '0-9')
+
+if (( CURRENT_VAR_GB < TARGET_VAR_GB )); then
+    FREE_GB=$(vgs RootVG --noheadings --units g --nosuffix -o vg_free | tr -d ' ' | cut -d. -f1)
+
+    if (( FREE_GB < 30 )); then
+        echo "ERROR: Insufficient free space in RootVG: ${FREE_GB}G"
+        exit 1
+    fi
+
+    lvextend -r -L +30G "$VAR_LV"
+else
+    echo "/var already has sufficient capacity: ${CURRENT_VAR_GB}G"
+fi
+
+df -hT /var
+echo "========== /var expansion completed =========="
 
 # 3. Install base packages.
 echo "========== Installing required packages =========="
