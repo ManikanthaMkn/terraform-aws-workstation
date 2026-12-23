@@ -11,28 +11,25 @@ variable "environment" {
 }
 
 variable "aws_access_key" {
-  description = "AWS access key used by Terraform and the workstation bootstrap."
+  description = "AWS access key used by the AWS provider and workstation."
   type        = string
   sensitive   = true
 }
 
 variable "aws_secret_key" {
-  description = "AWS secret key used by Terraform and the workstation bootstrap."
+  description = "AWS secret key used by the AWS provider and workstation."
   type        = string
   sensitive   = true
 }
 
 variable "ssh_password" {
-  description = "Password configured only for ec2-user on the workstation EC2."
+  description = "SSH password for ec2-user, used by the destroy-time provisioner."
   type        = string
   sensitive   = true
 }
 
-# Keep this out of terraform.tfvars: the file must contain only the three
-# credentials above. For better security, change this default to your public
-# IPv4 address followed by /32.
 variable "ssh_allowed_cidr" {
-  description = "CIDR allowed to SSH to the workstation."
+  description = "CIDR allowed to SSH to the workstation. Replace the default with your public IP/32."
   type        = string
   default     = "0.0.0.0/0"
 }

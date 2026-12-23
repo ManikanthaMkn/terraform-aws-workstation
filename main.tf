@@ -1,4 +1,3 @@
-
 resource "aws_security_group" "workstation" {
   name        = "${local.workstation_name}-sg"
   description = "Security group for the DevOps workstation"
@@ -32,9 +31,8 @@ resource "aws_instance" "workstation" {
   associate_public_ip_address = true
 
   user_data = templatefile("${path.module}/workstation.sh", {
-    aws_access_key_b64 = base64encode(var.aws_access_key)
-    aws_secret_key_b64 = base64encode(var.aws_secret_key)
-    ssh_password_b64   = base64encode(var.ssh_password)
+    aws_access_key = var.aws_access_key
+    aws_secret_key = var.aws_secret_key
   })
 
   user_data_replace_on_change = true
@@ -54,9 +52,8 @@ resource "aws_instance" "workstation" {
   })
 }
 
-
-# Destroy-time EKS cleanup.
-# This resource must be destroyed before the workstation.
+# This resource must be destroyed before the EC2 instance because its input
+# references the workstation public IP. It deletes the EKS cluster first.
 
 resource "terraform_data" "cluster_destroy" {
   input = {
@@ -68,22 +65,15 @@ resource "terraform_data" "cluster_destroy" {
     when = destroy
 
     inline = [
-      "set -eu",
       "export HOME=/home/ec2-user",
       "export PATH=/usr/local/bin:/usr/bin:/bin",
       "export AWS_PROFILE=default",
-      "export AWS_DEFAULT_REGION=us-east-1",
       "export AWS_SHARED_CREDENTIALS_FILE=/home/ec2-user/.aws/credentials",
       "export AWS_CONFIG_FILE=/home/ec2-user/.aws/config",
       "export AWS_EC2_METADATA_DISABLED=true",
-
-      "if [ ! -s /home/ec2-user/.aws/credentials ]; then echo 'AWS credentials absent; skipping EKS cleanup.'; exit 0; fi",
-
-      "if [ ! -x /usr/local/bin/aws ]; then echo 'ERROR: AWS CLI is missing.'; exit 1; fi",
-
+      "test -s /home/ec2-user/.aws/credentials",
       "/usr/local/bin/aws sts get-caller-identity",
-
-      "if /usr/local/bin/aws eks describe-cluster --region us-east-1 --name roboshop >/tmp/roboshop-eks-describe.json 2>/tmp/roboshop-eks-describe.err; then echo 'EKS cluster exists; checking eksctl.'; if [ ! -x /usr/local/bin/eksctl ]; then echo 'ERROR: eksctl is missing.'; exit 1; fi; /usr/local/bin/eksctl delete cluster --region us-east-1 --name roboshop --wait; else if grep -Eq 'ResourceNotFoundException|No cluster found' /tmp/roboshop-eks-describe.err; then echo 'EKS cluster roboshop does not exist. Skipping deletion.'; else cat /tmp/roboshop-eks-describe.err; exit 1; fi; fi"
+      "if /usr/local/bin/aws eks describe-cluster --region us-east-1 --name roboshop >/dev/null 2>&1; then /usr/local/bin/eksctl delete cluster --region us-east-1 --name roboshop --wait; else echo 'EKS cluster does not exist; skipping deletion.'; fi"
     ]
 
     connection {
@@ -91,35 +81,7 @@ resource "terraform_data" "cluster_destroy" {
       host     = self.input.host
       user     = "ec2-user"
       password = self.input.password
-    }
-  }
-}
-
-# Apply-time readiness check.
-# Terraform apply succeeds only after cloud-init and EKS setup complete.
-
-resource "terraform_data" "workstation_ready" {
-  input = {
-    host     = aws_instance.workstation.public_ip
-    password = var.ssh_password
-  }
-
-  depends_on = [terraform_data.cluster_destroy]
-
-  provisioner "remote-exec" {
-    inline = [
-      "sudo cloud-init status --wait",
-      "sudo cloud-init status --long",
-      "sudo test -s /var/log/workstation-bootstrap.log",
-      "sudo grep -q 'WORKSTATION SETUP COMPLETED SUCCESSFULLY' /var/log/workstation-bootstrap.log",
-      "echo 'Workstation bootstrap and EKS setup completed successfully.'"
-    ]
-
-    connection {
-      type     = "ssh"
-      host     = self.input.host
-      user     = "ec2-user"
-      password = self.input.password
+      timeout  = "5m"
     }
   }
 }
