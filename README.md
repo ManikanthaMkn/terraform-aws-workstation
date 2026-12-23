@@ -102,7 +102,9 @@ and the EKS cluster provisioned automatically via user-data.
 
 ### Option 1: Automatic Cleanup
 
-From your local project directory, run:
+**Where to run:** Open **VS Code → Terminal → New Terminal** (or Git Bash) on your local Windows computer. Make sure the terminal is in the `terraform-aws-workstation` project directory. Do **not** run this command inside the EC2 workstation.
+
+Run:
 
 ``` bash
 terraform destroy
@@ -129,9 +131,11 @@ below if that happens.
 
 ### Option 2: Manual Cleanup (If Automatic Cleanup Fails)
 
-#### Step 1: Delete the EKS cluster from the workstation
+#### Step 1: Delete the EKS cluster (inside the workstation)
 
-Connect to the workstation EC2 instance using SSH, then run:
+**Where to run:** Open an SSH session to the EC2 workstation and run this in the workstation terminal as `ec2-user`. Do **not** run this command in your local VS Code terminal.
+
+Run:
 
 ``` bash
 sudo -H -u ec2-user env \
@@ -149,9 +153,9 @@ AWS_EC2_METADATA_DISABLED=true \
 
 Wait for the command to finish successfully.
 
-#### Step 2: Verify EKS cluster deletion
+#### Step 2: Verify EKS cluster deletion (inside the workstation)
 
-Still on the workstation, run:
+**Where to run:** Same SSH terminal on the EC2 workstation, as `ec2-user`.
 
 ``` bash
 sudo -H -u ec2-user env \
@@ -173,15 +177,19 @@ Expected output when no EKS clusters remain in `us-east-1`:
 If other clusters exist in the region, confirm specifically that
 `roboshop` is absent.
 
-#### Step 3: Exit the workstation
+#### Step 3: Exit the workstation (inside the workstation SSH session)
+
+**Where to run:** Run this in the SSH terminal to disconnect from the EC2 instance and return to your local terminal.
 
 ``` bash
 exit
 ```
 
-#### Step 4: Destroy the Terraform-managed workstation
+#### Step 4: Destroy the Terraform-managed workstation (local computer)
 
-From your local terminal, in the Terraform project directory, run:
+**Where to run:** Back in **VS Code → Terminal** or Git Bash on your local computer. Confirm that the current directory is the `terraform-aws-workstation` project directory.
+
+Run:
 
 ``` bash
 terraform destroy
@@ -195,9 +203,9 @@ connect and execute. If SSH still fails, resolve the connection issue
 before proceeding. Do not manually remove Terraform state entries as a
 routine workaround.
 
-### Verify cleanup
+### Verify cleanup (local computer)
 
-After `terraform destroy` completes, run:
+**Where to run:** Local VS Code terminal or Git Bash, in the Terraform project directory. Run this after `terraform destroy` completes:
 
 ``` bash
 terraform show
@@ -221,9 +229,9 @@ every AWS resource is removed by deleting the EKS cluster.
 
 ## Quick Copy-Paste Cleanup
 
-### Automatic cleanup (run locally)
+### Automatic cleanup (LOCAL COMPUTER — VS Code terminal or Git Bash)
 
-From the Terraform project directory:
+Open a terminal on your Windows computer and change to the Terraform project directory (`terraform-aws-workstation`). Do not run this inside the EC2 workstation:
 
 ``` bash
 terraform destroy
@@ -232,22 +240,25 @@ terraform destroy
 Type `yes` when prompted. The destroy provisioner will attempt to delete
 the EKS cluster before Terraform destroys the workstation resources.
 
-### Manual fallback (run on the workstation)
+### Manual fallback
 
-If automatic cleanup fails because of SSH or provisioner issues, connect
-to the workstation and run:
+If automatic cleanup fails because of SSH or provisioner issues, follow these locations in order.
+
+**Step 1 — INSIDE THE EC2 WORKSTATION:** Connect to the workstation using SSH. Run the following in its terminal as `ec2-user`:
 
 ``` bash
 eksctl delete cluster --region us-east-1 --name roboshop --wait
 ```
 
-After the cluster deletion succeeds:
+After the cluster deletion succeeds, continue in the same SSH terminal.
+
+**Step 2 — INSIDE THE EC2 WORKSTATION:** Exit the SSH session and return to your local computer:
 
 ``` bash
 exit
 ```
 
-Then, from the local Terraform project directory:
+**Step 3 — LOCAL COMPUTER (VS Code terminal or Git Bash):** In the local `terraform-aws-workstation` project directory, run:
 
 ``` bash
 terraform destroy
@@ -260,7 +271,9 @@ destroy Terraform-managed workstation infrastructure.
 
 ## Recreate Workstation After Cleanup
 
-From the local project directory, run:
+**Where to run all commands in this section:** On your local Windows computer, in **VS Code → Terminal → New Terminal** or Git Bash. Make sure the current directory is the `terraform-aws-workstation` project directory. Do not run these Terraform commands inside the EC2 workstation.
+
+Run:
 
 ### 1. Initialize Terraform
 
