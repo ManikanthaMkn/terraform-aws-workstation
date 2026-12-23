@@ -1,3 +1,4 @@
+
 resource "aws_security_group" "workstation" {
   name        = "${local.workstation_name}-sg"
   description = "Security group for the DevOps workstation"
@@ -53,8 +54,9 @@ resource "aws_instance" "workstation" {
   })
 }
 
-# This resource is created before the readiness waiter and has no creation-time
-# provisioner. Its destroy-time provisioner deletes EKS before the workstation.
+# Destroy-time EKS cleanup.
+# This resource must be destroyed before the workstation.
+
 resource "terraform_data" "cluster_destroy" {
   input = {
     host     = aws_instance.workstation.public_ip
@@ -73,22 +75,41 @@ resource "terraform_data" "cluster_destroy" {
       "export AWS_SHARED_CREDENTIALS_FILE=/home/ec2-user/.aws/credentials",
       "export AWS_CONFIG_FILE=/home/ec2-user/.aws/config",
       "export AWS_EC2_METADATA_DISABLED=true",
-      "test -s /home/ec2-user/.aws/credentials",
-      "/usr/local/bin/aws sts get-caller-identity",
+
       <<-EOT
+        if [ ! -s /home/ec2-user/.aws/credentials ]; then
+          echo "AWS credentials are absent."
+          echo "Bootstrap failed before AWS credentials were configured."
+          echo "No EKS creation was reached by this bootstrap."
+          echo "Skipping EKS cleanup for this incomplete workstation."
+          exit 0
+        fi
+
+        if [ ! -x /usr/local/bin/aws ]; then
+          echo "ERROR: AWS CLI is missing; cannot verify EKS cluster."
+          exit 1
+        fi
+
+        /usr/local/bin/aws sts get-caller-identity
+
         if /usr/local/bin/aws eks describe-cluster --region us-east-1 --name roboshop >/tmp/roboshop-eks-describe.json 2>/tmp/roboshop-eks-describe.err; then
+
           if [ ! -x /usr/local/bin/eksctl ]; then
-            echo "ERROR: eksctl is missing; cannot safely delete the EKS cluster."
+            echo "ERROR: eksctl is missing; cannot safely delete EKS."
             exit 1
           fi
+
           /usr/local/bin/eksctl delete cluster --region us-east-1 --name roboshop --wait
+
         else
+
           if grep -Eq 'ResourceNotFoundException|No cluster found' /tmp/roboshop-eks-describe.err; then
-            echo "EKS cluster roboshop does not exist; skipping cluster deletion."
+            echo "EKS cluster roboshop does not exist. Skipping deletion."
           else
             cat /tmp/roboshop-eks-describe.err
             exit 1
           fi
+
         fi
       EOT
     ]
@@ -102,10 +123,9 @@ resource "terraform_data" "cluster_destroy" {
   }
 }
 
-# Apply-time readiness is deliberately a separate resource. This means the
-# EKS destroy resource is already tracked even if the readiness check fails or
-# is interrupted during apply. On destroy, readiness is removed first, then
-# cluster_destroy runs, and only then can the EC2 instance be terminated.
+# Apply-time readiness check.
+# Terraform apply succeeds only after cloud-init and EKS setup complete.
+
 resource "terraform_data" "workstation_ready" {
   input = {
     host     = aws_instance.workstation.public_ip
