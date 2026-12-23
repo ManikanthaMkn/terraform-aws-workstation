@@ -31,8 +31,8 @@ resource "aws_instance" "workstation" {
   associate_public_ip_address = true
 
   user_data = templatefile("${path.module}/workstation.sh", {
-    aws_access_key   = var.aws_access_key
-    aws_secret_key   = var.aws_secret_key
+    aws_access_key  = var.aws_access_key
+    aws_secret_key  = var.aws_secret_key
     ssh_password_b64 = base64encode(var.ssh_password)
   })
 
@@ -53,16 +53,15 @@ resource "aws_instance" "workstation" {
   })
 }
 
-# This resource must be destroyed before the EC2 instance because its input
-# references the workstation public IP. It deletes the EKS cluster first.
+# This resource depends on the workstation public IP, so Terraform destroys it
+# before deleting the EC2 instance. Its destroy provisioner removes EKS first.
 resource "terraform_data" "cluster_destroy" {
   input = {
     host     = aws_instance.workstation.public_ip
     password = var.ssh_password
   }
 
-  # Wait for cloud-init to finish so apply does not report success while
-  # the workstation bootstrap or EKS creation is still running.
+  # Wait for cloud-init (including EKS creation) to finish before apply succeeds.
   provisioner "remote-exec" {
     inline = [
       "sudo cloud-init status --wait",
@@ -75,23 +74,38 @@ resource "terraform_data" "cluster_destroy" {
       host     = self.input.host
       user     = "ec2-user"
       password = self.input.password
-      timeout  = "20m"
+      timeout  = "60m"
     }
   }
 
+  # On destroy, the same ssh_password is used to connect to ec2-user.
+  # Any AWS authentication/API error must fail the provisioner; do not silently
+  # skip EKS deletion unless AWS explicitly reports that the cluster is absent.
   provisioner "remote-exec" {
     when = destroy
 
     inline = [
+      "set -eu",
       "export HOME=/home/ec2-user",
       "export PATH=/usr/local/bin:/usr/bin:/bin",
       "export AWS_PROFILE=default",
+      "export AWS_DEFAULT_REGION=us-east-1",
       "export AWS_SHARED_CREDENTIALS_FILE=/home/ec2-user/.aws/credentials",
       "export AWS_CONFIG_FILE=/home/ec2-user/.aws/config",
       "export AWS_EC2_METADATA_DISABLED=true",
       "test -s /home/ec2-user/.aws/credentials",
       "/usr/local/bin/aws sts get-caller-identity",
-      "if /usr/local/bin/aws eks describe-cluster --region us-east-1 --name roboshop >/dev/null 2>&1; then /usr/local/bin/eksctl delete cluster --region us-east-1 --name roboshop --wait; else echo 'EKS cluster roboshop does not exist; skipping cluster deletion.'; fi"
+      "if /usr/local/bin/aws eks describe-cluster --region us-east-1 --name roboshop >/tmp/roboshop-eks-describe.json 2>/tmp/roboshop-eks-describe.err; then",
+      "  test -x /usr/local/bin/eksctl",
+      "  /usr/local/bin/eksctl delete cluster --region us-east-1 --name roboshop --wait",
+      "else",
+      "  if grep -Eq 'ResourceNotFoundException|No cluster found' /tmp/roboshop-eks-describe.err; then",
+      "    echo 'EKS cluster roboshop does not exist; skipping cluster deletion.'",
+      "  else",
+      "    cat /tmp/roboshop-eks-describe.err",
+      "    exit 1",
+      "  fi",
+      "fi"
     ]
 
     connection {
@@ -99,7 +113,7 @@ resource "terraform_data" "cluster_destroy" {
       host     = self.input.host
       user     = "ec2-user"
       password = self.input.password
-      timeout  = "5m"
+      timeout  = "10m"
     }
   }
 }
